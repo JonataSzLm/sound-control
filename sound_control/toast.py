@@ -60,8 +60,10 @@ class Toast(QWidget):
         self._fade.finished.connect(self._after_fade)
         self._closing = False
 
-    def show_warning(self, level: float, limit: float, seconds: int = 5) -> None:
-        self.msg.setText(f"Volume da voz em {level:.0f}% (limite {limit:.0f}%)")
+    def show_warning(self, title: str, message: str, seconds: int = 5) -> None:
+        self.title.setText(title)
+        self.msg.setText(message)
+        self.msg.setWordWrap(True)
         self.adjustSize()
         screen = QGuiApplication.primaryScreen().availableGeometry()
         self.move(screen.right() - self.width() + 1,

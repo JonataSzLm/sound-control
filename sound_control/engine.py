@@ -2,13 +2,11 @@
 from __future__ import annotations
 
 import math
-import threading
 import time
 from collections import deque
 
 import numpy as np
 import sounddevice as sd
-import winsound
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from .config import Config
@@ -21,10 +19,6 @@ TEST_COOLDOWN = 4  # segundos entre avisos no modo de teste
 def to_percent(rms: float) -> float:
     db = 20 * math.log10(max(rms, 1e-6))
     return max(0.0, min(100.0, (db - FLOOR_DB) / (CEIL_DB - FLOOR_DB) * 100))
-
-
-def beep() -> None:
-    threading.Thread(target=lambda: winsound.Beep(1000, 140), daemon=True).start()
 
 
 def _inputs() -> list[tuple[str, int, bool]]:
@@ -129,7 +123,6 @@ class Engine(QObject):
         now = time.monotonic()
         if now - self._last_warn >= cooldown:
             self._last_warn = now
-            beep()
             self.warned.emit(smooth, limit)
 
     # --- stream --------------------------------------------------------

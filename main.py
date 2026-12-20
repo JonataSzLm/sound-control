@@ -8,7 +8,8 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from sound_control.config import Config
-from sound_control.engine import Engine, beep
+from sound_control.alarm import Alarm
+from sound_control.engine import Engine
 from sound_control.icon import make_icon
 from sound_control.toast import Toast
 from sound_control.ui import MainWindow
@@ -62,7 +63,8 @@ def main() -> int:
     cfg = Config()
     engine = Engine(cfg)
     toast = Toast()
-    win = MainWindow(cfg, engine)
+    alarm = Alarm(cfg, toast)
+    win = MainWindow(cfg, engine, alarm)
     win.autostart.setChecked(autostart_enabled())
     win.autostart.toggled.connect(set_autostart)
 
@@ -72,8 +74,8 @@ def main() -> int:
         win.activateWindow()
 
     server.newConnection.connect(lambda: (server.nextPendingConnection(), show_window()))
-    engine.warned.connect(lambda lvl, lim: toast.show_warning(lvl, lim))
-    win.request_preview.connect(lambda: (beep(), toast.show_warning(82, 70)))
+    engine.warned.connect(alarm.fire)
+    win.request_preview.connect(lambda: alarm.fire(82, 70))
 
     # bandeja
     app_icon = make_icon()

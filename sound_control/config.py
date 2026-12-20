@@ -32,6 +32,13 @@ DEFAULTS = {
     "auto_schedule": True,   # monitorar automaticamente nos horários
     "default_limit": 70,     # limite usado no modo manual fora de horários
     "schedules": [],
+    "alarm": {
+        "sound": None,       # caminho de um áudio (None = beep padrão)
+        "volume": 80,        # 0-100
+        "output": None,      # dispositivo de saída (None = padrão do Windows)
+        "title": "Fale mais baixo",
+        "message": "Volume da voz em {nivel}% (limite {limite}%)",
+    },
 }
 
 
@@ -63,7 +70,9 @@ class Config:
     def load(self) -> None:
         try:
             saved = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+            alarm = {**DEFAULTS["alarm"], **saved.pop("alarm", {})}
             self.data.update(saved)
+            self.data["alarm"] = alarm
         except (OSError, ValueError):
             self.save()  # primeira execução: sem horários, o usuário cria os seus
 

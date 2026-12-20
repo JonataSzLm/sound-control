@@ -6,10 +6,13 @@ from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFrame,
                                QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMainWindow, QPushButton,
-                               QSlider, QSpinBox, QTimeEdit, QVBoxLayout, QWidget)
+                               QSlider, QSpinBox, QTabWidget, QTimeEdit, QVBoxLayout,
+                               QWidget)
 
 from .config import DAY_LABELS, Config, new_schedule
-from .engine import Engine, beep, input_devices
+from .alarm import Alarm
+from .alarm_tab import AlarmTab
+from .engine import Engine, input_devices
 
 QSS = """
 * { font-family: 'Segoe UI Variable', 'Segoe UI'; font-size: 13px; color: #e6e8ee; }
@@ -35,6 +38,13 @@ QPushButton#primary:hover { background: #7577f5; }
 QPushButton#danger { color: #f87171; }
 QPushButton#day { padding: 7px 0; min-width: 40px; color: #8b93a7; }
 QPushButton#day:checked { background: #6366f1; border-color: #6366f1; color: white; font-weight: 600; }
+#path { background: #0f1115; border: 1px solid #2a3040; border-radius: 9px; padding: 8px 10px; }
+QTabWidget::pane { border: none; }
+QTabBar { background: transparent; }
+QTabBar::tab { background: transparent; color: #8b93a7; padding: 9px 18px; margin-right: 6px;
+  border-bottom: 2px solid transparent; font-weight: 600; }
+QTabBar::tab:hover { color: #e6e8ee; }
+QTabBar::tab:selected { color: white; border-bottom: 2px solid #6366f1; }
 QListWidget { background: transparent; border: none; outline: none; }
 QListWidget::item { background: #1b1f29; border: 1px solid #262b36; border-radius: 12px;
   margin: 0 0 8px 0; }
@@ -158,7 +168,7 @@ class ScheduleRow(QWidget):
 class MainWindow(QMainWindow):
     request_preview = Signal()
 
-    def __init__(self, cfg: Config, engine: Engine) -> None:
+    def __init__(self, cfg: Config, engine: Engine, alarm: Alarm) -> None:
         super().__init__()
         self.cfg, self.engine = cfg, engine
         self._loading = False
@@ -190,6 +200,16 @@ class MainWindow(QMainWindow):
         head.addLayout(tcol, 1)
         head.addWidget(self.pill, 0, Qt.AlignTop)
         outer.addLayout(head)
+
+        tabs = QTabWidget()
+        tabs.setDocumentMode(True)
+        page1_w = QWidget()
+        page1 = QVBoxLayout(page1_w)
+        page1.setContentsMargins(0, 14, 0, 0)
+        page1.setSpacing(16)
+        tabs.addTab(page1_w, "Monitoramento")
+        tabs.addTab(AlarmTab(cfg, alarm, card, self._field), "Alarme")
+        outer.addWidget(tabs, 1)
 
         # medidor + teste
         mcard = card()
@@ -229,12 +249,12 @@ class MainWindow(QMainWindow):
         ml.addLayout(mhead)
         ml.addWidget(self.meter)
         ml.addWidget(self.test_hint)
-        outer.addWidget(mcard)
+        page1.addWidget(mcard)
 
         # lista + editor
         mid = QHBoxLayout()
         mid.setSpacing(16)
-        outer.addLayout(mid, 1)
+        page1.addLayout(mid, 1)
 
         left = QVBoxLayout()
         lhead = QHBoxLayout()
@@ -325,7 +345,7 @@ class MainWindow(QMainWindow):
         fl.addStretch(1)
         fl.addWidget(self.auto)
         fl.addWidget(self.autostart)
-        outer.addWidget(foot)
+        page1.addWidget(foot)
 
         engine.level.connect(self._on_level)
         engine.status.connect(self._on_status)
